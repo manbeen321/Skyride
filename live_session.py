@@ -843,7 +843,7 @@ class LiveSession(DesktopSession):
         if fg and self.recall is not None:
             lines = [f"{e.name} {e.value}".strip() for e in els if e.name or e.value]
             if lines:
-                self.recall.add(fg.title or fg.app, lines)
+                self.recall.add(getattr(fg, "title", "") or getattr(fg, "app", ""), lines)
         known = {self._key(e): i for i, e in self._seen.items()}
         for e in els:
             i = known.get(self._key(e))
@@ -909,8 +909,8 @@ class LiveSession(DesktopSession):
             import skills_store
 
             skills_hint = skills_store.format_skills_hint(
-                app_name=fg.app if fg else "",
-                window_title=fg.title if fg else "",
+                app_name=getattr(fg, "app", "") if fg else "",
+                window_title=getattr(fg, "title", "") if fg else "",
                 request=self._request,
             )
         except Exception:  # noqa: BLE001

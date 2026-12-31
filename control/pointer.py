@@ -56,7 +56,7 @@ def path(x1: int, y1: int, x2: int, y2: int, steps: int) -> list[tuple[int, int]
 
 
 def drag(x1: int, y1: int, x2: int, y2: int, seconds: float = 0.22, pause: float = 0.05,
-         steps: int = 24) -> None:
+         steps: int = 32) -> None:
     """Fast, reliable mouse drag using SendInput."""
     _send(MOVE, x1, y1)
     time.sleep(pause / 2)
