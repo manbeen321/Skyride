@@ -1,0 +1,23 @@
+# Skyride defaults. Choices you make in the app's Settings are saved to settings.json
+# and override these. Your Gemini API key is entered in the app (saved to .env).
+
+agent:
+  live_model: gemini-live-2.5-flash-preview
+  auto_fallback: true      # automatically try the next available Live model if quota is hit
+  max_steps: 30
+  confirm: risky           # risky = ask only before destructive actions | all | never
+  screenshot_max_width: 1280
+  takeover_threshold_px: 0
+  double_esc_seconds: 0.6
+  activation_hotkey: "<ctrl>+<alt>+<space>"
+  session_idle_minutes: 5
+  save_logs: true
+  runs_dir: runs
+
+voice:
+  enabled: true
+  speak_replies: true      # play Gemini Live's natural spoken voice through your speakers
+  voice_name: Aoede        # Aoede, Puck, Charon, Kore, Fenrir, Leda, Orus, Zephyr
+  talk: hold               # hold | hands_free
+  hold_keys: ctrl+alt
+  sample_rate: 16000

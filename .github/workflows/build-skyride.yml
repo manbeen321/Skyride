@@ -1,0 +1,59 @@
+name: Build & Release Skyride (Windows 10 & 11)
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -c installer/versions.txt
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Ensure Inno Setup 6
+        shell: bash
+        run: |
+          [ -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ] || choco install innosetup --yes --no-progress
+
+      - name: Build & self-test Skyride.exe, SkyrideSetup.exe, and Skyride-Portable.zip
+        run: python installer/build.py
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyride-windows-x64
+          path: |
+            dist/SkyrideSetup.exe
+            dist/Skyride-Portable.zip
+            build/self-test.txt
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(python -c "import paths; print(paths.VERSION)")
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/SkyrideSetup.exe dist/Skyride-Portable.zip --clobber
+            gh release edit "$TAG" --title "Skyride ${VERSION} (Windows 10 & 11)" --notes-file installer/release-notes.md
+          else
+            gh release create "$TAG" dist/SkyrideSetup.exe dist/Skyride-Portable.zip \
+              --title "Skyride ${VERSION} (Windows 10 & 11)" \
+              --notes-file installer/release-notes.md
+          fi

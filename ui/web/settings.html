@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- include:common.css -->
+<!-- include:settings.css -->
+</head>
+<body>
+<div id="frame">
+  <div id="titlebar" class="pywebview-drag-region">
+    <div class="brand pywebview-drag-region"><div class="orb mini"></div><span class="pywebview-drag-region">Skyride</span></div>
+    <button id="x" class="winbtn" title="Close">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- First-run setup: key, microphone, first request -->
+  <section id="welcome" hidden>
+    <div class="hero" data-step="1">
+      <div class="orb big"></div>
+      <h1>Welcome to Skyride</h1>
+      <p class="lead">Talk to your Windows PC with built-in Gemini Live voices — Skyride sees, speaks, and clicks for you.<br>Paste your <b>Google Gemini</b> API key to get started.</p>
+      <div class="keyline">
+        <input id="wKey" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false">
+        <button class="primary" id="wGo">Continue</button>
+      </div>
+      <label class="switchline"><input type="checkbox" id="wAllow"><span class="switch"></span><span>Let it act without asking me first<small>It won't stop to ask before sending, deleting or buying. You can still stop it any time.</small></span></label>
+      <p class="fine"><a href="#" id="wLink">Get a key ↗</a> · Saved only on this computer. Auto-detects your Gemini Live models in Settings.</p>
+      <p class="err" id="wErr"></p>
+    </div>
+
+    <div class="hero" data-step="2" hidden>
+      <div id="meter" aria-hidden="true"></div>
+      <h1 id="micTitle">Say something</h1>
+      <p class="lead" id="micText" role="status"></p>
+      <select id="wMic" aria-label="Microphone"></select>
+      <p class="fine">This test stays on your PC. Nothing is saved or sent.<span id="micHelp" hidden> · <a href="#" id="micPrivacy">Check Windows' mic permission ↗</a></span></p>
+      <div class="steps"><button class="ghost" data-go="1">Back</button><button class="primary" id="micGo">Skip</button></div>
+    </div>
+
+    <div class="hero" data-step="3" hidden>
+      <div id="caps" aria-hidden="true"></div>
+      <h1 id="tryTitle">Try your first request</h1>
+      <p class="lead" id="tryText" role="status"></p>
+      <p class="fine" id="tryNote">This one is real, so it uses your Gemini key.<br>This window closes when Skyride gets to work.</p>
+      <div class="steps"><button class="ghost" data-go="2">Back</button><button class="ghost" id="tryKey" data-go="1" hidden>Change key</button><button class="primary" id="tryGo">Finish</button></div>
+    </div>
+    <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- Settings -->
+  <div id="main">
+    <nav id="nav">
+      <button data-tab="general" class="on">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>General &amp; Voice
+      </button>
+      <button data-tab="key">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M15 8l2 2"/></svg>API key &amp; Model
+      </button>
+      <button data-tab="safety">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Safety
+      </button>
+      <button data-tab="about">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About
+      </button>
+    </nav>
+
+    <div id="content">
+      <section data-tab="general">
+        <h2>General &amp; Voice</h2>
+        <p class="sub">How you talk to Skyride, and how Gemini Live speaks back to you.</p>
+        <div class="card">
+          <div class="row">
+            <div><div class="label">Talk</div><div class="hint">Hold the keys while you speak; it starts working as you go. Typing works too: click the words under the flower.</div></div>
+            <div class="combo"><select id="talkSel"><option value="hold:ctrl+alt">Hold Ctrl + Alt</option><option value="hold:ctrl+shift">Hold Ctrl + Shift</option><option value="hold:ctrl+win">Hold Ctrl + Win</option><option value="hold:alt+shift">Hold Alt + Shift</option><option value="hands_free:">Hands-free (always listening in a session)</option></select></div>
+          </div>
+          <div class="row">
+            <div><div class="label">Microphone</div><div class="hint">Which mic Skyride listens with.</div></div>
+            <div class="combo"><select id="micSel"><option value="">Windows default</option></select></div>
+          </div>
+          <div class="row">
+            <div><div class="label">Speak replies</div><div class="hint">Play Gemini Live's natural spoken voice through your speakers. Speaking again interrupts it immediately.</div></div>
+            <div class="seg" id="speakSeg"><button data-v="on">On</button><button data-v="off">Off</button></div>
+          </div>
+          <div class="row">
+            <div><div class="label">Gemini Live voice</div><div class="hint">Built-in Gemini Live neural voice used when Skyride talks back.</div></div>
+            <div class="combo"><select id="voiceSel"></select></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-tab="key" hidden>
+        <h2>API key &amp; Live Model</h2>
+        <p class="sub">Paste your Google Gemini key — Skyride automatically detects all Gemini Live models available on your key.</p>
+        <div class="card">
+          <div class="row keyrow">
+            <div><div class="label">Google Gemini API key</div><div class="hint meta"><span class="status" id="keyStatus"></span><a href="#" id="keyLink">Get a key ↗</a></div></div>
+            <div class="right">
+              <input class="keyinput" id="key" type="password" autocomplete="off" spellcheck="false">
+              <button class="ghost smallbtn" id="refreshModels" type="button">Detect</button>
+            </div>
+          </div>
+          <div class="row modelrow">
+            <div class="modelhead">
+              <div>
+                <div class="label">Gemini Live model</div>
+                <div class="hint" id="modelStatus">Enter or save your API key to auto-detect Live models, or type any model ID.</div>
+              </div>
+              <input class="modelinput" id="modelInput" type="text" placeholder="gemini-live-2.5-flash-preview" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="modelpicker">
+              <input class="modelfilter" id="modelFilter" type="search" placeholder="Filter detected Live models (e.g. flash, 2.5, native-audio)…" autocomplete="off" spellcheck="false">
+              <div class="modellist" id="modelList" role="listbox" aria-label="Detected Gemini Live models"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div><div class="label">Auto-fallback on quota error</div><div class="hint">If the chosen model hits a quota or availability error, automatically try the next Live model detected on your key.</div></div>
+            <div class="seg" id="fallbackSeg"><button data-v="on">On</button><button data-v="off">Off</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-tab="safety" hidden>
+        <h2>Safety</h2>
+        <p class="sub">When Skyride should stop and ask you first.</p>
+        <div class="card">
+          <div class="row">
+            <div><div class="label">Ask before</div><div class="hint">Risky means deleting, overwriting files, sending, purchases and destructive commands. "Never ask" lets it do everything on its own.</div></div>
+            <div class="seg" id="confirmSeg"><button data-v="risky">Risky actions</button><button data-v="all">Everything</button><button data-v="never">Never ask</button></div>
+          </div>
+          <div class="row">
+            <div><div class="label">Hide from screenshots</div><div class="hint">On: Skyride's windows never appear in screenshots, so the AI can't see your keys or click its own buttons. Turn off when you want to capture it.</div></div>
+            <div class="seg" id="captureSeg"><button data-v="hide">On</button><button data-v="show">Off</button></div>
+          </div>
+          <div class="row static">
+            <div><div class="label">Stop it any time</div><div class="hint">Press the stop button under the flower, or Esc twice. Moving your mouse doesn't stop it. Slam the mouse into a screen corner for an emergency stop.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-tab="about" hidden>
+        <h2>About Skyride</h2>
+        <p class="sub">Skyride: your voice-first Windows 10 &amp; 11 AI desktop copilot with built-in Gemini Live voices, visual "show me where to click" guidance, and home-sandboxed file tools.</p>
+        <div class="card">
+          <div class="row static"><div><div class="label">Start a session</div><div class="hint">Hold Ctrl + Alt and speak, click the flower, or click the words under the flower to type.</div></div></div>
+          <div class="row"><div><div class="label" id="upVersion">Version</div><div class="hint" id="upText" role="status"></div></div><button class="ghost" id="upGo">Check for updates</button></div>
+          <div class="row"><div><div class="label">Setup</div><div class="hint">Test your microphone and try a request, like the first time.</div></div><button class="ghost" id="again">Run setup</button></div>
+          <div class="row static"><div><div class="label">Privacy</div><div class="hint">The mic is only on while you hold the talk keys (or during a hands-free session, or the mic test). File tools stay safely inside your user Home folder, and Skyride stays hidden from screenshots.</div></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer id="footer">
+    <span class="err" id="err"></span>
+    <button class="ghost" id="cancel">Cancel</button>
+    <button class="primary" id="save">Save changes</button>
+  </footer>
+</div>
+<!-- include:settings.js -->
+</body>
+</html>
