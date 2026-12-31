@@ -363,7 +363,7 @@ def test_going_quiet_with_parts_left_also_sends_it_back(make):
 
 
 def test_it_says_what_is_left_instead_of_claiming_to_be_done(make):
-    s = make([todo(a="done", b="todo"), call("press", keys="a"), ASKED], *[[("said", "Done."), FINISHED]] * 5)
+    s = make([todo(a="done", b="todo"), call("press", keys="a"), ASKED], *[[("said", "Done."), FINISHED]] * (ls.MAX_NUDGES + 2))
     r = s.run(UserInput(text="do part a and then part b"))
     assert len(asked(s)) == ls.MAX_NUDGES
     assert r.message == "I didn't get to everything. Still to do: b."

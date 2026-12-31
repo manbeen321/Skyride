@@ -4,13 +4,14 @@
 agent:
   live_model: gemini-live-2.5-flash-preview
   auto_fallback: true      # automatically try the next available Live model if quota is hit
-  max_steps: 30
+  max_steps: 0             # 0 = unlimited steps per task (never stops early)
   confirm: risky           # risky = ask only before destructive actions | all | never
-  screenshot_max_width: 1280
+  visual_grid: true        # live cursor crosshair + 0-999 precision grid on canvas/custom apps
+  screenshot_max_width: 1600
   takeover_threshold_px: 0
   double_esc_seconds: 0.6
   activation_hotkey: "<ctrl>+<alt>+<space>"
-  session_idle_minutes: 5
+  session_idle_minutes: 0  # 0 = never expire a live session on idle
   save_logs: true
   runs_dir: runs
 

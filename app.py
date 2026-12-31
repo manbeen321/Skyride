@@ -170,6 +170,8 @@ class Engine:
             self.cfg.agent.hide_from_capture = bool(cmd["hide_from_capture"])
             if hasattr(self.ui, "set_capture_hidden"):
                 self.ui.set_capture_hidden(self.cfg.agent.hide_from_capture)
+        if "visual_grid" in cmd:
+            self.cfg.agent.visual_grid = bool(cmd["visual_grid"])
         if "speak_replies" in cmd:
             self.cfg.voice.speak_replies = bool(cmd["speak_replies"])
             self.speaker.set_enabled(bool(self.use_voice and self.cfg.voice.speak_replies))
@@ -213,7 +215,8 @@ class Engine:
     def run(self) -> None:
         self.start_background()
         self._publish_info()
-        self.has_key()
+        if self.has_key() and self.use_voice:
+            self.session.prewarm()
         self._set_state("idle")
         try:
             while not self.inbox.quit_requested:
@@ -253,14 +256,14 @@ class Engine:
             self.ui.say("Listening. Speak or type what you want done." if self.hands_free
                         else "Ready. Type what you want done.", "info")
         idle = self.cfg.agent.session_idle_minutes * 60
-        deadline = time.monotonic() + idle
+        deadline = time.monotonic() + idle if idle > 0 else float("inf")
         pending: Event | None = Event("input", first) if first else None
         try:
             while not self.inbox.quit_requested:
                 if pending is None:
                     if self.watchdog.stop_event.is_set():
                         break
-                    if time.monotonic() > deadline:
+                    if idle > 0 and time.monotonic() > deadline:
                         self.ui.say("Session ended (idle).", "info")
                         break
                     pending = self.inbox.get(timeout=0.2)
@@ -283,7 +286,7 @@ class Engine:
                     result = RunResult("failed", f"{type(exc).__name__}: {exc}")
                 pending = None
                 self._report(result)
-                deadline = time.monotonic() + idle
+                deadline = time.monotonic() + idle if idle > 0 else float("inf")
                 if result.status == "stopped":
                     break
                 self._set_state("paused" if result.status == "paused" else "ready")

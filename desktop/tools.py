@@ -27,9 +27,9 @@ RISKY = {"type": "boolean",
          "description": "true if this sends a message, posts, buys, deletes or submits something "
                         "that's hard to undo"}
 
-MAX_READ_BYTES = 16_384
-MAX_FIND_RESULTS = 40
-MAX_LIST_RESULTS = 80
+MAX_READ_BYTES = 131_072
+MAX_FIND_RESULTS = 100
+MAX_LIST_RESULTS = 250
 
 TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "open_app", "description": "Open an app by name (switches to it if it's already open). "
@@ -63,6 +63,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
          "id": {"type": "integer"},
          "button": {"type": "string", "enum": ["left", "right", "double"]},
          "risky": RISKY}, "required": ["id"]}},
+    {"name": "click_by_name", "description": "Click a visible button, link, or control by its visible name "
+     "(plus optional nearby row text to disambiguate duplicates). Great when an id shifted or speech slightly misspelled it.",
+     "parameters": {"type": "object", "properties": {
+         "name": {"type": "string", "description": "visible button or control label"},
+         "near": {"type": "string", "description": "optional nearby text/row name when multiple buttons share the same label"},
+         "button": {"type": "string", "enum": ["left", "right", "double"]},
+         "risky": RISKY}, "required": ["name"]}},
     {"name": "type", "description": "Type text. With id, click that element first (a text box). "
      "replace=true clears what's there. enter=true presses Enter after.",
      "parameters": {"type": "object", "properties": {
@@ -70,10 +77,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
          "replace": {"type": "boolean"}, "enter": {"type": "boolean"}, "risky": RISKY},
          "required": ["text"]}},
     {"name": "press", "description": "Press a key or shortcut, e.g. enter, esc, ctrl+t, ctrl+w, alt+tab, "
-     "win+d, ctrl+shift+t. times repeats it.",
+     "win+d, ctrl+shift+t, ctrl+z. times repeats it.",
      "parameters": {"type": "object", "properties": {
          "keys": {"type": "string"}, "times": {"type": "integer"}, "risky": RISKY},
          "required": ["keys"]}},
+    {"name": "hold_key", "description": "Press and hold a keyboard key for a duration (0.1 to 5.0 seconds) "
+     "for continuous movement, scrubbing, or canvas/game control.",
+     "parameters": {"type": "object", "properties": {
+         "key": {"type": "string"}, "seconds": {"type": "number"}},
+         "required": ["key", "seconds"]}},
     {"name": "scroll", "description": "Scroll the active window (or over an element).",
      "parameters": {"type": "object", "properties": {
          "direction": {"type": "string", "enum": ["up", "down", "left", "right"]},
@@ -84,16 +96,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
          "action": {"type": "string", "enum": ["play_pause", "next", "previous", "volume_up",
                                                "volume_down", "mute"]},
          "times": {"type": "integer"}}, "required": ["action"]}},
-    {"name": "wait", "description": "Wait for something to load (seconds, max 5).",
+    {"name": "wait", "description": "Wait for something to load (seconds, max 10).",
      "parameters": {"type": "object", "properties": {"seconds": {"type": "number"}}, "required": ["seconds"]}},
     {"name": "click_at", "description": "Click a point on the screen picture, on a 0-999 grid. "
-     "Only for things with no id.",
+     "Use for canvas/icon items with no id (call zoom_in first if the target is small or crowded).",
      "parameters": {"type": "object", "properties": {
          "x": {"type": "integer"}, "y": {"type": "integer"},
          "button": {"type": "string", "enum": ["left", "right", "double"]}, "risky": RISKY},
          "required": ["x", "y"]}},
     {"name": "drag", "description": "Press the left button at one point, move, and let go at another: "
-     "move or resize things, sliders, select text or an area, reorder, draw. Give each end as an "
+     "move or resize things, sliders, select text or an area, reorder, draw straight lines. Give each end as an "
      "element id, or as x, y on the screen picture (0-999 grid).",
      "parameters": {"type": "object", "properties": {
          "id": {"type": "integer", "description": "start on this element"},
@@ -102,16 +114,72 @@ TOOL_SPECS: list[dict[str, Any]] = [
          "to_x": {"type": "integer"}, "to_y": {"type": "integer"},
          "hold": {"type": "string", "enum": ["shift", "ctrl", "alt"],
                   "description": "key to hold while dragging"}, "risky": RISKY}}},
+    {"name": "draw_stroke", "description": "Draw a smooth freehand live mouse stroke through a sequence of "
+     "[x, y] waypoints on the 0-999 screen grid (works in Paint, Excalidraw, Figma, Photoshop, Whiteboard, etc.). "
+     "Use smooth=true for curves and smooth=false for sharp polylines.",
+     "parameters": {"type": "object", "properties": {
+         "points": {"type": "array", "items": {"type": "array", "items": {"type": "number"}},
+                    "description": "list of [x, y] points on the 0-999 grid (at least 2 points)"},
+         "smooth": {"type": "boolean", "description": "true for smooth Catmull-Rom curves, false for straight segments"},
+         "speed": {"type": "string", "enum": ["fast", "normal", "slow"]}},
+         "required": ["points"]}},
+    {"name": "draw_shape", "description": "Draw a clean shape live with the mouse on any drawing canvas "
+     "centered at (x, y) with width and height on the 0-999 screen grid.",
+     "parameters": {"type": "object", "properties": {
+         "shape": {"type": "string", "enum": ["circle", "ellipse", "rectangle", "triangle", "diamond",
+                                              "star", "heart", "arrow", "spiral", "polygon", "line"]},
+         "x": {"type": "number"}, "y": {"type": "number"},
+         "width": {"type": "number"}, "height": {"type": "number"},
+         "rotation": {"type": "number", "description": "rotation in degrees, default 0"},
+         "sides": {"type": "integer", "description": "points/sides for star or polygon"},
+         "speed": {"type": "string", "enum": ["fast", "normal", "slow"]}},
+         "required": ["shape", "x", "y", "width", "height"]}},
+    {"name": "hold_mouse", "description": "Press-and-hold or release a mouse button at optional 0-999 coordinates.",
+     "parameters": {"type": "object", "properties": {
+         "action": {"type": "string", "enum": ["down", "up"]},
+         "x": {"type": "integer"}, "y": {"type": "integer"},
+         "button": {"type": "string", "enum": ["left", "right"]}},
+         "required": ["action"]}},
     {"name": "move_mouse", "description": "Move the pointer without clicking, e.g. to hover so a menu "
      "or tooltip shows. Element id, or x, y on the screen picture (0-999 grid).",
      "parameters": {"type": "object", "properties": {
          "id": {"type": "integer"}, "x": {"type": "integer"}, "y": {"type": "integer"}}}},
+    {"name": "zoom_in", "description": "Magnify a region around (x, y) on the 0-999 screen grid and send "
+     "yourself a crystal-clear zoomed picture with exact full-screen 0-999 coordinate rulers. Use before clicking "
+     "tiny icons, crowded toolbars, or small links so you never miss.",
+     "parameters": {"type": "object", "properties": {
+         "x": {"type": "integer"}, "y": {"type": "integer"},
+         "span": {"type": "integer", "description": "width of zoomed box on 0-999 grid (default 240)"}},
+         "required": ["x", "y"]}},
+    {"name": "find_shapes", "description": "Detect painted colored circles, boxes, and shapes on screen "
+     "(for canvases, games, and custom apps with no element IDs) and return their exact 0-999 coordinates.",
+     "parameters": {"type": "object", "properties": {
+         "color": {"type": "string", "description": "optional color filter (red, blue, green, yellow, orange, cyan, purple, pink, black, gray)"}}}},
     {"name": "point_at", "description": "Highlight a button or spot on screen with a glowing ring WITHOUT "
      "clicking or moving the user's mouse. Great when the user asks 'show me where to click'. "
      "Give an element id, or x, y on the 0-999 screen grid.",
      "parameters": {"type": "object", "properties": {
          "id": {"type": "integer"}, "x": {"type": "integer"}, "y": {"type": "integer"},
          "label": {"type": "string", "description": "short name of what you are pointing to"}}}},
+    {"name": "learn_skill", "description": "Permanently remember a live natural-language skill or app workflow "
+     "for future sessions (NEVER store code, scripts, passwords, or secrets).",
+     "parameters": {"type": "object", "properties": {
+         "name": {"type": "string", "description": "short skill title"},
+         "instructions": {"type": "string", "description": "concise live steps/tips for doing this visually"},
+         "apps": {"type": "string", "description": "optional comma-separated app names (e.g. 'mspaint, figma')"},
+         "tags": {"type": "string", "description": "optional comma-separated topic keywords"}},
+         "required": ["name", "instructions"]}},
+    {"name": "recall_skills", "description": "Search Skyride's built-in world skills and user-learned skills.",
+     "parameters": {"type": "object", "properties": {
+         "query": {"type": "string", "description": "app name or topic (omit to list all skills)"}}}},
+    {"name": "forget_skill", "description": "Delete a previously learned user skill by name.",
+     "parameters": {"type": "object", "properties": {
+         "name": {"type": "string"}}, "required": ["name"]}},
+    {"name": "recall_memory", "description": "Search text and facts observed earlier across any open windows "
+     "or tabs during this session (even hours ago).",
+     "parameters": {"type": "object", "properties": {
+         "query": {"type": "string", "description": "keywords, names, or numbers to recall"}},
+         "required": ["query"]}},
     {"name": "list_files", "description": "List files and folders inside the user's home directory "
      "(e.g. 'Desktop', 'Downloads', 'Documents', or a subfolder path).",
      "parameters": {"type": "object", "properties": {
@@ -121,7 +189,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
          "query": {"type": "string", "description": "part of the filename to search for"},
          "folder": {"type": "string", "description": "subfolder under Home to search (default: Home)"}},
          "required": ["query"]}},
-    {"name": "read_file", "description": "Read a text file inside the user's home directory (up to 16 KB).",
+    {"name": "read_file", "description": "Read a text file inside the user's home directory.",
      "parameters": {"type": "object", "properties": {
          "path": {"type": "string", "description": "file path under Home (e.g. Desktop/notes.txt)"}},
          "required": ["path"]}},
@@ -143,9 +211,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
 MEDIA_KEYS = {"play_pause": "playpause", "next": "nexttrack", "previous": "prevtrack",
               "volume_up": "volumeup", "volume_down": "volumedown", "mute": "volumemute"}
 BROWSERS = {"chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc"}
-CHANGES_SCREEN = {"tab", "open_app", "open_url", "web_search", "switch_to", "window", "click", "type",
-                  "press", "scroll", "click_at", "drag", "move_mouse"}
-NEEDS_NO_OK = {"wait", "point_at", "list_files", "find_files", "read_file", "system_info", "clipboard_read"}
+CHANGES_SCREEN = {"tab", "open_app", "open_url", "web_search", "switch_to", "window", "click",
+                  "click_by_name", "type", "press", "hold_key", "scroll", "click_at", "drag",
+                  "draw_stroke", "draw_shape", "hold_mouse", "move_mouse"}
+NEEDS_NO_OK = {"wait", "point_at", "zoom_in", "find_shapes", "learn_skill", "recall_skills",
+               "forget_skill", "recall_memory", "list_files", "find_files", "read_file",
+               "system_info", "clipboard_read"}
 
 
 @dataclass
@@ -162,9 +233,13 @@ class Toolbox:
     type_text: Callable[[str], None]                # pastes non-ASCII text
     on_pointer: Callable[[int, int], None] = lambda x, y: None
     on_pin: Callable[[int, int], None] = lambda x, y: None
+    on_zoom_frame: Callable[[bytes], None] = lambda jpg: None
+    recall: Any = None                              # SessionRecall instance
     elements: dict[int, Element] = field(default_factory=dict)
     shot: Any = None                                # the newest screen picture (Observation)
     drag: Callable[..., None] = pointer.drag
+    stroke: Callable[..., int] = pointer.stroke
+    hold_mouse: Callable[..., None] = pointer.hold_mouse
 
     # -- descriptions for the bar ------------------------------------------------
     def describe(self, name: str, a: dict) -> str:
@@ -177,16 +252,27 @@ class Toolbox:
             "switch_to": f"Switching to {a.get('window', '')}",
             "window": f"{str(a.get('action', '')).capitalize()} {a.get('window') or 'window'}",
             "click": f"Clicking {target}".strip(),
+            "click_by_name": f"Clicking \"{a.get('name', '')}\"",
             "tab": f"{'Closing' if a.get('action') == 'close' else 'Switching to'} tab {a.get('title', '')}",
             "type": f"Typing \u201c{_short(a.get('text', ''))}\u201d",
             "press": f"Pressing {a.get('keys', '')}",
+            "hold_key": f"Holding {a.get('key', '')}",
             "scroll": f"Scrolling {a.get('direction', '')}",
             "media": str(a.get("action", "")).replace("_", " ").capitalize(),
             "wait": "Waiting",
             "click_at": "Clicking",
             "drag": f"Dragging {target}".strip(),
+            "draw_stroke": "Drawing stroke",
+            "draw_shape": f"Drawing {a.get('shape', 'shape')}",
+            "hold_mouse": f"Mouse {a.get('action', 'hold')}",
             "move_mouse": "Moving the mouse",
+            "zoom_in": "Zooming in to inspect",
+            "find_shapes": f"Scanning {a.get('color') or 'painted'} shapes",
             "point_at": f"Pointing to {a.get('label') or target or 'spot'}".strip(),
+            "learn_skill": f"Learning skill: {a.get('name', '')}",
+            "recall_skills": "Checking skills",
+            "forget_skill": f"Forgetting skill: {a.get('name', '')}",
+            "recall_memory": f"Recalling \u201c{_short(a.get('query', ''))}\u201d",
             "list_files": f"Listing {a.get('folder') or 'Home'}",
             "find_files": f"Finding \u201c{_short(a.get('query', ''))}\u201d",
             "read_file": f"Reading {a.get('path', '')}",
@@ -369,7 +455,7 @@ class Toolbox:
         return Outcome(True, f"{a['action']}.")
 
     def _t_wait(self, a: dict) -> Outcome:
-        time.sleep(min(max(float(a.get("seconds") or 1), 0), 5))
+        time.sleep(min(max(float(a.get("seconds") or 1), 0), 10))
         return Outcome(True, "Waited.")
 
     def _t_click_at(self, a: dict) -> Outcome:
@@ -427,6 +513,141 @@ class Toolbox:
                 label = el.name
         what = f'"{label}"' if label else f"({x}, {y})"
         return Outcome(True, f"Highlighted {what} on screen without clicking.")
+
+    def _t_click_by_name(self, a: dict) -> Outcome:
+        from desktop.uia import find_best_element
+
+        name = str(a.get("name") or "").strip()
+        near = str(a.get("near") or "").strip()
+        el = find_best_element(list(self.elements.values()), name, near=near)
+        if el is None:
+            return Outcome(False, f'No visible control matched "{name}". Try click_at or zoom_in.')
+        self._click_xy(*el.center, a.get("button"))
+        extra = f' (near "{el.near}")' if el.near else ""
+        return Outcome(True, f'Clicked [{el.id}] {el.kind} "{el.name}"{extra}.')
+
+    def _t_hold_key(self, a: dict) -> Outcome:
+        key = normalize_key(str(a.get("key") or ""))
+        if not key:
+            return Outcome(False, "Give a key name to hold.")
+        secs = min(max(float(a.get("seconds") or 0.4), 0.05), 5.0)
+        self.pg.keyDown(key)
+        try:
+            time.sleep(secs)
+        finally:
+            self.pg.keyUp(key)
+        return Outcome(True, f"Held {key} for {secs:.2f}s.")
+
+    def _t_draw_stroke(self, a: dict) -> Outcome:
+        if self.shot is None:
+            return Outcome(False, "There's no screen picture yet. Try again.")
+        raw_pts = a.get("points") or []
+        pts: list[tuple[int, int]] = []
+        for item in raw_pts:
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                pts.append(self._grid(item[0], item[1]))
+        if len(pts) < 2:
+            return Outcome(False, "Give at least two [x, y] points on the 0-999 grid.")
+        self.on_pointer(*pts[0])
+        smooth = True if a.get("smooth") is None else bool(a.get("smooth"))
+        speed = str(a.get("speed") or "fast")
+        n = self.stroke(pts, smooth=smooth, speed=speed)
+        return Outcome(True, f"Drew live stroke through {len(pts)} waypoints ({n} samples).")
+
+    def _t_draw_shape(self, a: dict) -> Outcome:
+        if self.shot is None:
+            return Outcome(False, "There's no screen picture yet. Try again.")
+        shape = str(a.get("shape") or "circle")
+        cx, cy = float(a["x"]), float(a["y"])
+        w, h = float(a["width"]), float(a["height"])
+        rot = float(a.get("rotation") or 0.0)
+        sides = int(a.get("sides") or 5)
+        grid_pts = pointer.shape_points(shape, cx, cy, w, h, rotation_deg=rot, sides=sides)
+        px_pts = [self._grid(px, py) for px, py in grid_pts]
+        self.on_pointer(*px_pts[0])
+        smooth = shape.lower() in ("circle", "ellipse", "oval", "heart", "spiral")
+        speed = str(a.get("speed") or "fast")
+        n = self.stroke(px_pts, smooth=smooth, speed=speed)
+        return Outcome(True, f"Drew live {shape} at ({round(cx)}, {round(cy)}) [{n} samples].")
+
+    def _t_hold_mouse(self, a: dict) -> Outcome:
+        action = str(a.get("action") or "down").lower()
+        button = str(a.get("button") or "left").lower()
+        x = y = None
+        if a.get("x") is not None and a.get("y") is not None:
+            if self.shot is None:
+                return Outcome(False, "There's no screen picture yet. Try again.")
+            x, y = self._grid(a["x"], a["y"])
+            self.on_pointer(x, y)
+        self.hold_mouse(action, x, y, button=button)
+        return Outcome(True, f"Mouse {button} {action}.")
+
+    def _t_zoom_in(self, a: dict) -> Outcome:
+        if self.shot is None:
+            return Outcome(False, "There's no screen picture yet. Try again.")
+        from control.vision import zoom_jpeg
+
+        gx, gy = int(a["x"]), int(a["y"])
+        span = int(a.get("span") or 240)
+        jpg, (gl, gt, gr, gb) = zoom_jpeg(self.shot, gx, gy, span=span)
+        self.on_zoom_frame(jpg)
+        return Outcome(
+            True,
+            f"Sent magnified view of x={gl}..{gr}, y={gt}..{gb} (full-screen 0-999 coordinates are labeled on the zoomed image).",
+        )
+
+    def _t_find_shapes(self, a: dict) -> Outcome:
+        if self.shot is None:
+            return Outcome(False, "There's no screen picture yet. Try again.")
+        import numpy as np
+        from desktop.shapes import detect_shapes
+
+        arr = np.asarray(self.shot.image.convert("RGB"))
+        color = str(a.get("color") or "").strip().lower()
+        found = detect_shapes(arr, color=color)
+        if not found:
+            return Outcome(True, f"No painted {color or 'colored'} shapes detected.")
+        return Outcome(True, "Painted shapes (0-999 grid):\n" + "\n".join(f"- {s.label}" for s in found))
+
+    def _t_learn_skill(self, a: dict) -> Outcome:
+        import skills_store
+
+        skill = skills_store.learn_skill(
+            name=str(a.get("name") or ""),
+            instructions=str(a.get("instructions") or ""),
+            apps=str(a.get("apps") or ""),
+            tags=str(a.get("tags") or ""),
+        )
+        return Outcome(True, f'Learned live skill "{skill.name}" permanently.')
+
+    def _t_recall_skills(self, a: dict) -> Outcome:
+        import skills_store
+
+        q = str(a.get("query") or "").strip()
+        if q:
+            items = skills_store.relevant_skills(request=q, limit=12)
+        else:
+            items = skills_store.list_skills(include_builtin=True)
+        if not items:
+            return Outcome(True, "No matching skills found.")
+        lines = [f"- [{'learned' if not s.builtin else 'world'}] {s.name}: {s.instructions}" for s in items]
+        return Outcome(True, "Skyride live skills:\n" + "\n".join(lines))
+
+    def _t_forget_skill(self, a: dict) -> Outcome:
+        import skills_store
+
+        name = str(a.get("name") or "").strip()
+        ok = skills_store.forget_skill(name)
+        return Outcome(ok, f'Forgot learned skill "{name}".' if ok else f'No user-learned skill named "{name}".')
+
+    def _t_recall_memory(self, a: dict) -> Outcome:
+        if self.recall is None:
+            return Outcome(True, "No session memory recorded yet.")
+        hits = self.recall.find(str(a.get("query") or ""))
+        if not hits:
+            return Outcome(True, "No earlier screen text matched that query.")
+        lines = [f'- [{title}] {line}' for title, line in hits]
+        return Outcome(True, "Recalled from earlier in this session:\n" + "\n".join(lines))
 
     def _t_list_files(self, a: dict) -> Outcome:
         target = resolve_home_path(str(a.get("folder") or ""))

@@ -84,6 +84,29 @@ h2 { font: 600 22px var(--font-display); letter-spacing: -.01em; }
 .modelitem .mid { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; font-weight: 600; }
 .modelitem .mmeta { font-size: 11.5px; color: var(--muted); }
 .modelempty { padding: 14px 12px; font-size: 12.5px; color: var(--faint); }
+.skillinputs { display: flex; flex-direction: column; gap: 8px; }
+.skillarea {
+  width: 100%; padding: 9px 12px; border-radius: 9px; resize: vertical;
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); font: inherit; font-size: 12.5px;
+}
+.skillarea:focus { border-color: var(--line-strong); outline: none; }
+.skillactions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.skilllist {
+  max-height: 230px; overflow-y: auto; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--line);
+  display: flex; flex-direction: column;
+}
+.skilllist::-webkit-scrollbar { width: 8px; }
+.skilllist::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 8px; border: 2px solid var(--bg); }
+.skillcard { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.skillcard:last-child { border-bottom: none; }
+.skilltop { display: flex; align-items: center; gap: 8px; }
+.skilltitle { font-weight: 600; font-size: 13px; }
+.skillbadge { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.skillbadge.custom { background: rgba(74, 163, 255, .18); color: #7cc0ff; }
+.skilldel { margin-left: auto; font-size: 11.5px; color: var(--faint); }
+.skilldel:hover { color: var(--bad); }
+.skilldesc { font-size: 12px; color: var(--muted); line-height: 1.4; }
 a, .link { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line-strong); cursor: pointer; }
 .link { border-radius: 0; padding: 0; color: var(--muted); }
 .remove { color: var(--faint); font-size: 12px; }

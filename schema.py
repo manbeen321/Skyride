@@ -32,6 +32,8 @@ class Observation:
     image: Image.Image
     screen_width: int
     screen_height: int
+    origin_x: int = 0
+    origin_y: int = 0
 
     @property
     def width(self) -> int:
@@ -49,10 +51,9 @@ class Observation:
     def to_screen(self, x: int, y: int) -> tuple[int, int]:
         sx = round(x * self.screen_width / self.image.width)
         sy = round(y * self.screen_height / self.image.height)
-        return (
-            min(max(sx, 0), self.screen_width - 1),
-            min(max(sy, 0), self.screen_height - 1),
-        )
+        sx = min(max(sx, 0), self.screen_width - 1)
+        sy = min(max(sy, 0), self.screen_height - 1)
+        return self.origin_x + sx, self.origin_y + sy
 
     def jpeg_bytes(self, quality: int = 82) -> bytes:
         """About 4x smaller than PNG for screenshots: a faster upload each step."""

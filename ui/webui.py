@@ -582,6 +582,7 @@ class WebUI:
             "talk": cfg.voice.talk if cfg else "hold",
             "hold_keys": cfg.voice.hold_keys if cfg else "ctrl+alt",
             "hide_from_capture": cfg.agent.hide_from_capture if cfg else True,
+            "visual_grid": cfg.agent.visual_grid if cfg else True,
             "input_device": cfg.voice.input_device if cfg else "",
             "speak_replies": cfg.voice.speak_replies if cfg else True,
             "voice_name": cfg.voice.voice_name if cfg else "Aoede",
@@ -597,7 +598,7 @@ class WebUI:
         if key:
             save_keys({GEMINI_KEY: key})
         keys = ("live_model", "auto_fallback", "confirm", "talk", "hold_keys", "input_device",
-                "hide_from_capture", "speak_replies", "voice_name", "quiet")
+                "hide_from_capture", "visual_grid", "speak_replies", "voice_name", "quiet")
         self.inbox.put_command({k: data[k] for k in keys if data.get(k) is not None})
         return {"ok": True}
 
@@ -696,6 +697,31 @@ class SettingsApi:
 
     def list_models(self, api_key: str = "") -> dict:
         return self._ui.detect_models(api_key)
+
+    def get_skills(self) -> list[dict]:
+        import skills_store
+
+        return skills_store.serialize_skills()
+
+    def add_skill(self, data: dict) -> dict:
+        import skills_store
+
+        try:
+            s = skills_store.learn_skill(
+                name=str(data.get("name") or ""),
+                instructions=str(data.get("instructions") or ""),
+                apps=str(data.get("apps") or ""),
+                tags=str(data.get("tags") or ""),
+            )
+            return {"ok": True, "name": s.name, "skills": skills_store.serialize_skills()}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def delete_skill(self, name: str) -> dict:
+        import skills_store
+
+        ok = skills_store.forget_skill(name)
+        return {"ok": ok, "skills": skills_store.serialize_skills()}
 
     def close_settings(self) -> None:
         self._ui.close_settings()

@@ -37,6 +37,10 @@ MAX_NAME = 90
 TAB_STRIP = 90       # pixels from a browser window's top edge that can hold its tabs
 
 
+import re
+from difflib import SequenceMatcher
+
+
 @dataclass
 class Element:
     id: int
@@ -46,6 +50,7 @@ class Element:
     rect: tuple[int, int, int, int]     # left, top, right, bottom (physical pixels)
     focused: bool = False
     state: str = ""
+    near: str = ""                      # disambiguating neighbor text when duplicate names exist
 
     @property
     def center(self) -> tuple[int, int]:
@@ -56,6 +61,8 @@ class Element:
         text = f'[{self.id}] {self.kind}'
         if self.name:
             text += f' "{self.name}"'
+        if self.near:
+            text += f' (near "{self.near}")'
         if self.value and self.value != self.name:
             text += f' value="{self.value}"'
         if self.state:
@@ -63,6 +70,73 @@ class Element:
         if self.focused:
             text += " (focused)"
         return text
+
+
+def annotate_neighbors(elements: list[Element]) -> None:
+    """ZeroDive-style disambiguation: when multiple controls share the same name (like five
+    'Delete' or 'Add to cart' buttons), attach the closest neighboring text to each one."""
+    groups: dict[tuple[str, str], list[Element]] = {}
+    for e in elements:
+        if e.kind in CLICKABLE and e.name and e.kind not in ("document", "row"):
+            groups.setdefault((e.kind, e.name), []).append(e)
+    texts = [e for e in elements if e.name and len(e.name) < 180 and e.kind in ("text", "link", "header", "item", "row", "image")][:350]
+    for (_, name), same in groups.items():
+        if not 1 < len(same) <= 80:
+            continue
+        near: dict[int, list[tuple[int, int, str]]] = {}
+        for order, t in enumerate(texts):
+            if t.name == name:
+                continue
+            if any(c.rect[0] >= t.rect[0] and c.rect[1] >= t.rect[1] and c.rect[2] <= t.rect[2] and c.rect[3] <= t.rect[3] for c in same):
+                continue
+            gap = lambda c: max(t.rect[0] - c.rect[2], c.rect[0] - t.rect[2], 0) ** 2 + max(t.rect[1] - c.rect[3], c.rect[1] - t.rect[3], 0) ** 2
+            closest = min(same, key=gap)
+            near.setdefault(closest.id, []).append((gap(closest), order, t.name))
+        by_id = {c.id: c for c in same}
+        for eid, found in near.items():
+            words = [w for _, w in sorted((order, w) for _, order, w in sorted(found)[:2])]
+            by_id[eid].near = " ".join(dict.fromkeys(" ".join(words).split()))[:70]
+
+
+def _fold(text: str) -> str:
+    return "".join(ch for ch in str(text or "").casefold() if ch.isalnum())
+
+
+def _alike(a: str, b: str) -> float:
+    fa, fb = _fold(a), _fold(b)
+    if not fa or not fb:
+        return 0.0
+    if re.findall(r"\d+", fa) != re.findall(r"\d+", fb):
+        return 0.0
+    return 1.0 if fa == fb else SequenceMatcher(None, fa, fb).ratio()
+
+
+def find_best_element(elements: list[Element], name: str, near: str = "") -> Element | None:
+    """Fuzzy-match a visible control by name (and optional nearby row text), adapted from ZeroDive ground.py."""
+    query = str(name or "").strip()
+    if not query:
+        return None
+    near_q = str(near or "").strip()
+    stripped = re.sub(r"\s+(?:button|link|tab|icon|option|checkbox|menu|item|field|box)$", "", query, flags=re.I)
+    candidates = [e for e in elements if e.name or e.value]
+    best_score, best_el = 0.0, None
+    for e in candidates:
+        base = max(_alike(query, e.name), _alike(stripped, e.name),
+                   0.88 if _fold(stripped) and _fold(stripped) in _fold(e.name) else 0.0)
+        if base < 0.62:
+            continue
+        score = base
+        if e.kind in CLICKABLE:
+            score += 0.08
+        if near_q:
+            around = f"{e.near} {e.value}"
+            if _fold(near_q) in _fold(around):
+                score += 0.45
+            else:
+                score += 0.35 * _alike(near_q, around)
+        if score > best_score:
+            best_score, best_el = score, e
+    return best_el
 
 
 _local = threading.local()
@@ -158,6 +232,7 @@ def read_window(hwnd: int, screen: tuple[int, int, int, int] | None = None) -> l
     elements = clickable[:MAX_CLICKABLE] + context[:MAX_CONTEXT]
     for n, e in enumerate(elements, 1):
         e.id = n
+    annotate_neighbors(elements)
     return elements
 
 

@@ -18,14 +18,15 @@ TALK_MODES = ("hold", "hands_free")
 class AgentConfig:
     live_model: str = "gemini-live-2.5-flash-preview"  # auto-detected or user-chosen Gemini Live model
     auto_fallback: bool = True                         # try next detected Live model on quota/model error
-    max_steps: int = 30                                # steps without finishing a part before stopping
+    max_steps: int = 0                                 # 0 = unlimited steps per task (never expires)
     confirm: str = "risky"                             # risky | all | never
     hide_from_capture: bool = True                     # hide Skyride's windows from screenshots
-    screenshot_max_width: int = 1280
+    visual_grid: bool = True                           # live cursor marker + 0-999 precision grid on custom/canvas apps
+    screenshot_max_width: int = 1600
     takeover_threshold_px: int = 0                     # > 0: moving your mouse pauses it; 0 = never
     double_esc_seconds: float = 0.6                    # two Esc presses within this = end session
     activation_hotkey: str = "<ctrl>+<alt>+<space>"    # pynput format; hands-free only
-    session_idle_minutes: float = 5                    # end the session (and stop the mic) after this
+    session_idle_minutes: float = 0                    # 0 = never expire a live session on idle
     save_logs: bool = True
     runs_dir: str = "runs"
 

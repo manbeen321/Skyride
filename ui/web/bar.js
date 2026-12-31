@@ -28,7 +28,7 @@ function close() {
 // Everything said is kept for the transcript.
 function say(text, kind) {
   S.log.push({ text, kind });
-  if (S.log.length > 200) S.log.shift();
+  if (S.log.length > 2000) S.log.shift();
   if (S.panel) addMessage(text, kind, true);
 }
 

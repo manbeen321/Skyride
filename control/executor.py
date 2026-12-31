@@ -42,15 +42,14 @@ class Executor:
         import pyautogui
 
         pyautogui.FAILSAFE = True  # slam the mouse into a screen corner to abort
-        pyautogui.PAUSE = 0.05
+        pyautogui.PAUSE = 0.015
         self.pg = pyautogui
 
     def type_text(self, text: str) -> None:
-        if text.isascii():
-            self.pg.write(text, interval=0.005)
+        if text.isascii() and len(text) <= 80:
+            self.pg.write(text, interval=0.0)
             return
-        # pyautogui.write drops non-ASCII characters, so paste instead.
-        # Note: this overwrites your clipboard.
+        # Fast clipboard paste for long strings or non-ASCII text.
         import pyperclip
 
         pyperclip.copy(text)

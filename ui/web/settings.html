@@ -57,6 +57,9 @@
       <button data-tab="key">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M15 8l2 2"/></svg>API key &amp; Model
       </button>
+      <button data-tab="skills">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Live Skills
+      </button>
       <button data-tab="safety">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Safety
       </button>
@@ -71,7 +74,7 @@
         <p class="sub">How you talk to Skyride, and how Gemini Live speaks back to you.</p>
         <div class="card">
           <div class="row">
-            <div><div class="label">Talk</div><div class="hint">Hold the keys while you speak; it starts working as you go. Typing works too: click the words under the flower.</div></div>
+            <div><div class="label">Talk</div><div class="hint">Hold the keys while you speak; it starts working mid-sentence. Typing works too: click the words under the flower.</div></div>
             <div class="combo"><select id="talkSel"><option value="hold:ctrl+alt">Hold Ctrl + Alt</option><option value="hold:ctrl+shift">Hold Ctrl + Shift</option><option value="hold:ctrl+win">Hold Ctrl + Win</option><option value="hold:alt+shift">Hold Alt + Shift</option><option value="hands_free:">Hands-free (always listening in a session)</option></select></div>
           </div>
           <div class="row">
@@ -85,6 +88,10 @@
           <div class="row">
             <div><div class="label">Gemini Live voice</div><div class="hint">Built-in Gemini Live neural voice used when Skyride talks back.</div></div>
             <div class="combo"><select id="voiceSel"></select></div>
+          </div>
+          <div class="row">
+            <div><div class="label">Precision visual grid</div><div class="hint">Adds a live cursor crosshair and 0–999 coordinate ruler on drawing/canvas/custom apps so clicks and strokes land accurately.</div></div>
+            <div class="seg" id="gridSeg"><button data-v="on">On</button><button data-v="off">Off</button></div>
           </div>
         </div>
       </section>
@@ -120,6 +127,25 @@
         </div>
       </section>
 
+      <section data-tab="skills" hidden>
+        <h2>Live Skills</h2>
+        <p class="sub">World knowledge and custom skills Skyride uses live through vision, mouse, and keyboard — zero scripting. You can also teach it by voice ("Remember how to...").</p>
+        <div class="card skillform">
+          <div class="row modelrow">
+            <div class="skillinputs">
+              <input class="modelfilter" id="skillName" type="text" placeholder="Skill name (e.g. Draw logos in Paint, Format my weekly report)" autocomplete="off">
+              <input class="modelfilter" id="skillApps" type="text" placeholder="Apps (optional, e.g. mspaint, figma, chrome)" autocomplete="off">
+              <textarea class="skillarea" id="skillInst" rows="2" placeholder="Live instructions in plain English (never scripts or passwords)…"></textarea>
+              <div class="skillactions">
+                <span class="err" id="skillErr"></span>
+                <button class="primary smallbtn" id="addSkillBtn" type="button">Teach Skill</button>
+              </div>
+            </div>
+            <div class="skilllist" id="skillList"></div>
+          </div>
+        </div>
+      </section>
+
       <section data-tab="safety" hidden>
         <h2>Safety</h2>
         <p class="sub">When Skyride should stop and ask you first.</p>
@@ -140,7 +166,7 @@
 
       <section data-tab="about" hidden>
         <h2>About Skyride</h2>
-        <p class="sub">Skyride: your voice-first Windows 10 &amp; 11 AI desktop copilot with built-in Gemini Live voices, visual "show me where to click" guidance, and home-sandboxed file tools.</p>
+        <p class="sub">Skyride 2.0: fast, limitless live Windows 10 &amp; 11 desktop AI copilot with built-in Gemini Live voices, live freehand drawing, precision vision, and universal learned skills.</p>
         <div class="card">
           <div class="row static"><div><div class="label">Start a session</div><div class="hint">Hold Ctrl + Alt and speak, click the flower, or click the words under the flower to type.</div></div></div>
           <div class="row"><div><div class="label" id="upVersion">Version</div><div class="hint" id="upText" role="status"></div></div><button class="ghost" id="upGo">Check for updates</button></div>
