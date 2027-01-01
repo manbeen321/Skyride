@@ -54,7 +54,7 @@ class SkyrideAndroidTest {
     }
 
     @Test
-    fun buildSetupJson_includesLiveVoiceFastVadAndTools() {
+    fun buildSetupJson_includesLiveVoiceMultiClauseVadAndBlockingTools() {
         val raw = GeminiLiveClient.buildSetupJson(
             model = "gemini-live-2.5-flash-preview",
             voiceName = "Zephyr",
@@ -72,7 +72,7 @@ class SkyrideAndroidTest {
                 .getString("voiceName")
         )
         assertEquals(
-            150,
+            350,
             setup.getJSONObject("realtimeInputConfig")
                 .getJSONObject("automaticActivityDetection")
                 .getInt("silenceDurationMs")
@@ -81,11 +81,15 @@ class SkyrideAndroidTest {
 
         val decls = setup.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
         val names = (0 until decls.length()).map { decls.getJSONObject(it).getString("name") }.toSet()
-        assertTrue(names.containsAll(listOf("tap", "tap_at", "swipe", "scroll", "type_text", "open_app", "todo")))
+        assertTrue(names.containsAll(listOf("tap", "tap_by_text", "tap_at", "swipe", "scroll", "type_text", "open_app", "todo")))
+        // Verify blocking tools (no runaway NON_BLOCKING behavior)
+        for (i in 0 until decls.length()) {
+            assertFalse(decls.getJSONObject(i).has("behavior"))
+        }
     }
 
     @Test
-    fun phoneGeometry_gridConversionAndFuzzyAppMatching() {
+    fun phoneGeometry_gridConversionAndAliasAppMatching() {
         assertEquals(0f, PhoneGeometry.gridToPx(0, 1080), 0.01f)
         assertEquals(1079f, PhoneGeometry.gridToPx(999, 1080), 0.01f)
         assertEquals(500, PhoneGeometry.pxToGrid(540, 1080))
@@ -95,9 +99,9 @@ class SkyrideAndroidTest {
             "Google Chrome" to "com.android.chrome",
             "YouTube" to "com.google.android.youtube",
         )
-        assertEquals("com.whatsapp", PhoneGeometry.bestAppMatch("whatsapp", installed)?.second)
-        assertEquals("com.android.chrome", PhoneGeometry.bestAppMatch("chrome", installed)?.second)
-        assertNotNull(PhoneGeometry.bestAppMatch("YouTube", installed))
+        assertEquals("com.whatsapp", PhoneGeometry.bestAppMatch("wa", installed)?.second)
+        assertEquals("com.android.chrome", PhoneGeometry.bestAppMatch("browser", installed)?.second)
+        assertNotNull(PhoneGeometry.bestAppMatch("yt", installed))
         assertNull(PhoneGeometry.bestAppMatch("NonExistentAppXYZ", installed))
     }
 }

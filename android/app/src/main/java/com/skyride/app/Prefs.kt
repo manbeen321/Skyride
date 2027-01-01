@@ -3,7 +3,7 @@ package com.skyride.app
 import android.content.Context
 
 object SkyrideDefaults {
-    const val VERSION = "3.0.0"
+    const val VERSION = "3.1.0"
     const val LIVE_MODEL = "gemini-live-2.5-flash-preview"
     val GEMINI_VOICES = listOf(
         "Aoede",

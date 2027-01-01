@@ -1,22 +1,18 @@
-# Skyride 3.0.0 — Fast Pure Live Mode (Windows 10/11 + Android APK)
+# Skyride 3.1.0 — Zero-Prompt Instant Screenshot Android + Fast Live Windows
 
-Skyride 3.0.0 strips away all bloat and scripting so your copilot runs **purely live, fast, and unobstructed** — on both **Windows 10/11** and **Android 10+**.
+## What's Fixed in Android (`Skyride.apk` v3.1.0)
+- **Removed the "Share full screen / Share one app" MediaProjection popup forever**: Replaced `MediaProjection` with Android 11+ native `AccessibilityService.takeScreenshot()` (`canTakeScreenshot="true"`). Enable 3 one-time permissions once (Microphone, Floating Overlay, Live Screenshots & Control) and Skyride launches **instantly with zero screen-share prompts**.
+- **Ultra-Fast Continuous Live Screenshot Vision**: Captures full-screen hardware screenshots back-to-back at the maximum rate Android permits (adaptive zero-wait loop + instant event-driven capture whenever an app opens or screen updates), NEVER returning blank/null frames on static screens.
+- **Fixed Random Scrolls, Random Taps & Multi-Step Tasks**:
+  - Switched tool calls to synchronous blocking execution + `audioStreamEnd`, so Gemini Live waits cleanly after every action until the opened app finishes loading and a **guaranteed fresh screenshot + fresh UI tree** is delivered before Step 2 runs.
+  - Excludes Skyride's own floating orb from the UI tree and tap bounds so it only reads and taps the real foreground app.
+  - Added `tap_by_text`, smart app aliases (`wa`, `yt`, `browser`, `sms`, etc.), and dynamic post-`open_app` wait (up to 2.2s until the target app is visibly on screen) so actions inside newly opened apps work accurately.
+  - Pauses non-hands-free mic while executing actions so background noise cannot hijack multi-step chains.
 
-## What's New in 3.0.0
-
-### Windows (`SkyrideSetup.exe` & `Skyride-Portable.zip`)
-- **Pure Live Mode — Zero Scripting, Zero Bloat**: Removed the Live Skills tab, cyan/red visual grid overlays, and scripted shape-drawing helpers.
-- **Much Faster OpenAI Sky-Style Live Vision**: Streams clean, unobstructed raw `1024px` JPEG frames with `150ms` high-sensitivity VAD, pre-warmed Gemini Live WebSocket, and fast `0.06s` settle loop so Skyride starts acting **mid-sentence**.
-- **Fixed Multi-Step Task Chaining**: Multi-step voice requests (*"go here, then there, then open WhatsApp"*) now track and finish **every single step in exact order** instead of jumping straight to the last step or stopping halfway.
-- **Unlimited Tasks & Sessions**: Zero step limits (`max_steps: 0`) and sessions never expire (`session_idle_minutes: 0`).
-- **Auto-Detected Scrollable Live Model Picker + Auto-Fallback** and **all 8 built-in Gemini Live spoken voices** (`Aoede`, `Puck`, `Charon`, `Kore`, `Fenrir`, `Leda`, `Orus`, `Zephyr`) with instant barge-in.
-
-### New Native Android App (`Skyride.apk`)
-- **Native Kotlin Android App (Android 10+ / API 29+, No Root Required)**: Brings Skyride's live screen vision, voice control, and floating orb straight to your phone.
-- **Direct Gemini Live Audio & Vision**: 16 kHz echo-canceled mic + 24 kHz built-in spoken voices with instant barge-in, auto-detected scrollable Live model picker, and auto-fallback.
-- **Floating Orb Overlay + No-Root Live Control**: Uses Android `MediaProjection` for clean fast screen vision and `AccessibilityService` for tapping, swiping, scrolling, typing, opening apps, and multi-step chains over any app.
+## Windows (`SkyrideSetup.exe` & `Skyride-Portable.zip` v3.1.0)
+- Includes all fast pure-live v3 improvements: zero scripting, zero visual grid clutter, `1024px` clean live vision, fixed ordered multi-step chaining, unlimited tasks/sessions, scrollable Live model picker + auto-fallback, and all 8 built-in Gemini Live voices.
 
 ## Downloads
+- **Android 11+ App**: `Skyride.apk`
 - **Windows 10/11 Installer**: `SkyrideSetup.exe`
 - **Windows 10/11 Portable**: `Skyride-Portable.zip`
-- **Android 10+ App**: `Skyride.apk`

@@ -2,13 +2,11 @@ package com.skyride.app
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -56,22 +54,6 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         refreshPermissionBadges()
-    }
-
-    private val screenCaptureLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val svc = Intent(this, SkyrideOverlayService::class.java).apply {
-                putExtra(SkyrideOverlayService.EXTRA_RESULT_CODE, result.resultCode)
-                putExtra(SkyrideOverlayService.EXTRA_RESULT_DATA, result.data)
-            }
-            ContextCompat.startForegroundService(this, svc)
-            Toast.makeText(this, "Skyride orb is live! Tap the blue orb to talk.", Toast.LENGTH_SHORT).show()
-            moveTaskToBack(true)
-        } else {
-            Toast.makeText(this, "Screen capture permission is needed for live vision.", Toast.LENGTH_SHORT).show()
-        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,9 +116,9 @@ class MainActivity : AppCompatActivity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         titleCol.addView(TextView(this).apply {
-            text = "v${SkyrideDefaults.VERSION} · Live Android Copilot"
+            text = "v${SkyrideDefaults.VERSION} · Live Android Copilot (Zero Screen-Share Popup)"
             setTextColor(Color.parseColor("#9BA4B5"))
-            textSize = 13f
+            textSize = 12.5f
         })
         header.addView(orb)
         header.addView(titleCol)
@@ -293,16 +275,18 @@ class MainActivity : AppCompatActivity() {
         )
         root.addView(voiceCard)
 
-        // Card 3: Phone Permissions
+        // Card 3: One-Time Setup Permissions (No Screen-Share Popup!)
         val permCard = makeCard(px)
-        permCard.addView(makeSectionTitle("Phone Permissions (No Root Needed)", px))
+        permCard.addView(makeSectionTitle("One-Time Permissions (Never Asks Again)", px))
+        permCard.addView(TextView(this).apply {
+            text = "Enable these 3 once. Skyride uses built-in Accessibility live screenshots — NO 'Share full screen / one app' dialog!"
+            setTextColor(Color.parseColor("#9BA4B5"))
+            textSize = 12f
+            setPadding(0, 0, 0, px(8))
+        })
 
-        val (micRow, micBadge) = makePermRow("1. Microphone & Notification", "Grant", px) {
-            val reqs = mutableListOf(Manifest.permission.RECORD_AUDIO)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                reqs.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            permLauncher.launch(reqs.toTypedArray())
+        val (micRow, micBadge) = makePermRow("1. Microphone", "Allow", px) {
+            requestMicPermission()
         }
         micStatusBadge = micBadge
         permCard.addView(micRow)
@@ -315,7 +299,12 @@ class MainActivity : AppCompatActivity() {
         overlayStatusBadge = ovBadge
         permCard.addView(ovRow)
 
-        val (accRow, accBadge) = makePermRow("3. Live Phone Control (Accessibility)", "Enable", px) {
+        val (accRow, accBadge) = makePermRow("3. Live Screenshots & Control", "Enable", px) {
+            Toast.makeText(
+                this,
+                "Turn on 'Skyride Live Phone Control' (Installed apps / Downloaded apps).",
+                Toast.LENGTH_LONG,
+            ).show()
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         accessStatusBadge = accBadge
@@ -350,6 +339,14 @@ class MainActivity : AppCompatActivity() {
         return rootScroll
     }
 
+    private fun requestMicPermission() {
+        val reqs = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            reqs.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permLauncher.launch(reqs.toTypedArray())
+    }
+
     private fun launchFloatingOrb() {
         val key = apiKeyInput.text.toString().trim()
         prefs.apiKey = key
@@ -357,29 +354,31 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Enter your Gemini API key first.", Toast.LENGTH_SHORT).show()
             return
         }
+        // Ask only ONE missing permission at a time
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Grant Microphone permission first.", Toast.LENGTH_SHORT).show()
-            val reqs = mutableListOf(Manifest.permission.RECORD_AUDIO)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                reqs.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            permLauncher.launch(reqs.toTypedArray())
+            Toast.makeText(this, "Step 1/3: Allow Microphone permission.", Toast.LENGTH_SHORT).show()
+            requestMicPermission()
             return
         }
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Enable Floating Orb Overlay first.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Step 2/3: Turn on Display over other apps for Skyride.", Toast.LENGTH_LONG).show()
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
         if (SkyrideAccessibilityService.instance == null) {
             Toast.makeText(
                 this,
-                "Tip: Enable 'Skyride Live Phone Control' in Accessibility so Skyride can tap & type.",
+                "Step 3/3: Enable 'Skyride Live Phone Control' for instant live screenshots & phone control.",
                 Toast.LENGTH_LONG,
             ).show()
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            return
         }
-        val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        screenCaptureLauncher.launch(mpm.createScreenCaptureIntent())
+
+        // All 3 one-time permissions ready — launch immediately with ZERO screen-share dialog!
+        ContextCompat.startForegroundService(this, Intent(this, SkyrideOverlayService::class.java))
+        Toast.makeText(this, "Skyride orb is live! Tap the blue orb anywhere to talk.", Toast.LENGTH_SHORT).show()
+        moveTaskToBack(true)
     }
 
     private fun detectModels(silent: Boolean) {
