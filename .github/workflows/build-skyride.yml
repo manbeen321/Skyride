@@ -117,16 +117,16 @@ jobs:
           ls -lh release-assets
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
-              release-assets/SkyrideSetup.exe \
-              release-assets/Skyride-Portable.zip \
+              release-assets/dist/SkyrideSetup.exe \
+              release-assets/dist/Skyride-Portable.zip \
               release-assets/Skyride.apk --clobber
             gh release edit "$TAG" \
               --title "Skyride ${VERSION} (Windows 10/11 + Android APK)" \
               --notes-file installer/release-notes.md
           else
             gh release create "$TAG" \
-              release-assets/SkyrideSetup.exe \
-              release-assets/Skyride-Portable.zip \
+              release-assets/dist/SkyrideSetup.exe \
+              release-assets/dist/Skyride-Portable.zip \
               release-assets/Skyride.apk \
               --title "Skyride ${VERSION} (Windows 10/11 + Android APK)" \
               --notes-file installer/release-notes.md
