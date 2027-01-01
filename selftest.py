@@ -44,19 +44,13 @@ def _microphones() -> str:
 
 def _voices_and_tools() -> str:
     import live_models
-    import recall_memory
-    import skills_store
-    from control import vision
-    from desktop import shapes
     from desktop.tools import TOOL_SPECS
     from voice.live_speaker import GEMINI_VOICES, LiveSpeaker
 
     spk = LiveSpeaker(enabled=False)
     spk.close()
     assert callable(live_models.list_live_models)
-    assert callable(vision.zoom_jpeg) and callable(shapes.detect_shapes)
-    assert len(skills_store.BUILTIN_SKILLS) >= 8 and recall_memory.SessionRecall() is not None
-    return f"{len(GEMINI_VOICES)} voices, {len(TOOL_SPECS)} tools, {len(skills_store.BUILTIN_SKILLS)} world skills"
+    return f"{len(GEMINI_VOICES)} Gemini Live voices, {len(TOOL_SPECS)} tools"
 
 
 def _gemini() -> str:

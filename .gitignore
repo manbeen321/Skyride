@@ -7,3 +7,10 @@ __pycache__/
 settings.json
 build/
 dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+

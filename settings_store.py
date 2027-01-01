@@ -25,7 +25,7 @@ def apply_user_settings(cfg: Config, path: Path = SETTINGS_FILE) -> None:
         return
     data = json.loads(path.read_text(encoding="utf-8") or "{}")
     agent = data.get("agent", {})
-    for field in ("live_model", "auto_fallback", "confirm", "hide_from_capture", "visual_grid"):
+    for field in ("live_model", "auto_fallback", "confirm", "hide_from_capture"):
         if field in agent and agent[field] not in (None, ""):
             setattr(cfg.agent, field, agent[field])
     voice = data.get("voice", {})
@@ -41,7 +41,6 @@ def save_user_settings(cfg: Config, path: Path = SETTINGS_FILE) -> None:
             "auto_fallback": cfg.agent.auto_fallback,
             "confirm": cfg.agent.confirm,
             "hide_from_capture": cfg.agent.hide_from_capture,
-            "visual_grid": cfg.agent.visual_grid,
         },
         "voice": {
             "talk": cfg.voice.talk,

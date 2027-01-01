@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Skyride</string>
+    <string name="accessibility_description">Lets Skyride see buttons on your screen and tap, swipe, scroll, and type live when you speak to it.</string>
+</resources>

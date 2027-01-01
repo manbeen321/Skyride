@@ -16,7 +16,6 @@ window.settings = {
       if (missing) setup(1); else endSetup();
       showUpdate(await api().update_info());
       if (D.key_hint) refreshModels("");
-      loadSkills();
     } finally {
       api().reveal();   // shown only once filled in
     }
@@ -36,7 +35,7 @@ function seg(id, value) {
   document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", b.dataset.v === value));
 }
 function segValue(id) { const on = document.querySelector(`#${id} button.on`); return on ? on.dataset.v : null; }
-["confirmSeg", "captureSeg", "speakSeg", "fallbackSeg", "gridSeg"].forEach((id) =>
+["confirmSeg", "captureSeg", "speakSeg", "fallbackSeg"].forEach((id) =>
   document.querySelectorAll(`#${id} button`).forEach((b) => (b.onclick = () => seg(id, b.dataset.v))));
 
 function fill() {
@@ -44,7 +43,6 @@ function fill() {
   seg("captureSeg", D.hide_from_capture === false ? "show" : "hide");
   seg("speakSeg", D.speak_replies === false ? "off" : "on");
   seg("fallbackSeg", D.auto_fallback === false ? "off" : "on");
-  seg("gridSeg", D.visual_grid === false ? "off" : "on");
   $("wAllow").checked = D.confirm === "never";
   $("talkSel").value = D.talk === "hands_free" ? "hands_free:" : "hold:" + (D.hold_keys || "ctrl+alt");
   const mic = $("micSel");
@@ -66,59 +64,6 @@ function fill() {
   renderModels();
 }
 ["keyLink", "wLink"].forEach((id) => ($(id).onclick = (e) => { e.preventDefault(); api().open_url(KEY_SITE); }));
-
-// ---------- Live Skills ----------
-function renderSkills(skills) {
-  const box = $("skillList");
-  box.replaceChildren();
-  (skills || []).forEach((s) => {
-    const card = document.createElement("div");
-    card.className = "skillcard";
-    const top = document.createElement("div");
-    top.className = "skilltop";
-    const title = document.createElement("span");
-    title.className = "skilltitle";
-    title.textContent = s.name;
-    const badge = document.createElement("span");
-    badge.className = "skillbadge" + (s.builtin ? "" : " custom");
-    badge.textContent = s.builtin ? "World Skill" : "Learned";
-    top.append(title, badge);
-    if (!s.builtin) {
-      const del = document.createElement("button");
-      del.type = "button";
-      del.className = "skilldel";
-      del.textContent = "Remove";
-      del.onclick = async () => {
-        const res = await api().delete_skill(s.name);
-        if (res && res.skills) renderSkills(res.skills);
-      };
-      top.appendChild(del);
-    }
-    const desc = document.createElement("div");
-    desc.className = "skilldesc";
-    desc.textContent = s.instructions + (s.apps ? ` (Apps: ${s.apps})` : "");
-    card.append(top, desc);
-    box.appendChild(card);
-  });
-}
-
-async function loadSkills() {
-  try {
-    renderSkills(await api().get_skills());
-  } catch (e) {}
-}
-
-$("addSkillBtn").onclick = async () => {
-  $("skillErr").textContent = "";
-  const res = await api().add_skill({
-    name: $("skillName").value.trim(),
-    apps: $("skillApps").value.trim(),
-    instructions: $("skillInst").value.trim(),
-  });
-  if (res && res.error) { $("skillErr").textContent = res.error; return; }
-  $("skillName").value = $("skillApps").value = $("skillInst").value = "";
-  if (res && res.skills) renderSkills(res.skills);
-};
 
 // ---------- auto-detected Gemini Live models ----------
 function renderModels() {
@@ -202,7 +147,6 @@ $("save").onclick = async () => {
     auto_fallback: segValue("fallbackSeg") !== "off",
     confirm: segValue("confirmSeg"),
     hide_from_capture: segValue("captureSeg") !== "show",
-    visual_grid: segValue("gridSeg") !== "off",
     speak_replies: segValue("speakSeg") !== "off",
     voice_name: $("voiceSel").value || "Aoede",
     talk, hold_keys: keys || D.hold_keys,

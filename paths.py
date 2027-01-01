@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-VERSION = "2.0.0"
+VERSION = "3.0.0"
 INSTALLED = bool(getattr(sys, "frozen", False))      # packed into Skyride.exe
 APP = Path(__file__).resolve().parent
 

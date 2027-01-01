@@ -21,8 +21,7 @@ class AgentConfig:
     max_steps: int = 0                                 # 0 = unlimited steps per task (never expires)
     confirm: str = "risky"                             # risky | all | never
     hide_from_capture: bool = True                     # hide Skyride's windows from screenshots
-    visual_grid: bool = True                           # live cursor marker + 0-999 precision grid on custom/canvas apps
-    screenshot_max_width: int = 1600
+    screenshot_max_width: int = 1024                   # fast, clean live frames (low latency)
     takeover_threshold_px: int = 0                     # > 0: moving your mouse pauses it; 0 = never
     double_esc_seconds: float = 0.6                    # two Esc presses within this = end session
     activation_hotkey: str = "<ctrl>+<alt>+<space>"    # pynput format; hands-free only
@@ -39,7 +38,7 @@ class AgentConfig:
 class VoiceConfig:
     enabled: bool = True
     speak_replies: bool = True           # play Gemini Live's native spoken voice over speakers
-    voice_name: str = "Aoede"            # Gemini Live prebuilt voice (Aoede, Puck, Charon, Kore, Fenrir, Leda, Orus, Zephyr)
+    voice_name: str = "Aoede"            # Gemini Live prebuilt voice
     talk: str = "hold"                   # hold = hold hold_keys to talk | hands_free = mic open in a session
     hold_keys: str = "ctrl+alt"
     input_device: str = ""               # microphone name; empty = Windows default

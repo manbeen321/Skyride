@@ -1,4 +1,4 @@
-name: Build & Release Skyride (Windows 10 & 11)
+name: Build & Release Skyride (Windows EXE + Android APK)
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
       - name: Build & self-test Skyride.exe, SkyrideSetup.exe, and Skyride-Portable.zip
         run: python installer/build.py
 
-      - name: Upload build artifacts
+      - name: Upload Windows build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: skyride-windows-x64
@@ -42,18 +42,92 @@ jobs:
             dist/Skyride-Portable.zip
             build/self-test.txt
 
-      - name: Publish GitHub Release
-        shell: bash
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Generate release signing keystore
+        run: |
+          mkdir -p dist
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/skyride-release.jks" \
+            -storetype PKCS12 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias skyride \
+            -storepass skyride123 \
+            -keypass skyride123 \
+            -dname "CN=Skyride, OU=Mobile, O=Skyride, L=Global, S=Global, C=US"
+
+      - name: Run Android unit tests and build signed release APK
+        env:
+          SKYRIDE_KEYSTORE: ${{ runner.temp }}/skyride-release.jks
+          SKYRIDE_KEYSTORE_PASS: skyride123
+          SKYRIDE_KEY_ALIAS: skyride
+          SKYRIDE_KEY_PASS: skyride123
+        run: |
+          gradle -p android testDebugUnitTest assembleRelease --no-daemon --stacktrace
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Skyride.apk
+
+      - name: Verify signed APK
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose dist/Skyride.apk
+          "$AAPT2" dump badging dist/Skyride.apk | head -n 20
+          ls -lh dist/Skyride.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyride-android-apk
+          path: dist/Skyride.apk
+
+  publish-release:
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: skyride-windows-x64
+          path: release-assets
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: skyride-android-apk
+          path: release-assets
+
+      - name: Publish GitHub Release (Windows + Android)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION=$(python -c "import paths; print(paths.VERSION)")
+          VERSION=$(python3 -c "import paths; print(paths.VERSION)")
           TAG="v${VERSION}"
+          ls -lh release-assets
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/SkyrideSetup.exe dist/Skyride-Portable.zip --clobber
-            gh release edit "$TAG" --title "Skyride ${VERSION} (Windows 10 & 11)" --notes-file installer/release-notes.md
+            gh release upload "$TAG" \
+              release-assets/SkyrideSetup.exe \
+              release-assets/Skyride-Portable.zip \
+              release-assets/Skyride.apk --clobber
+            gh release edit "$TAG" \
+              --title "Skyride ${VERSION} (Windows 10/11 + Android APK)" \
+              --notes-file installer/release-notes.md
           else
-            gh release create "$TAG" dist/SkyrideSetup.exe dist/Skyride-Portable.zip \
-              --title "Skyride ${VERSION} (Windows 10 & 11)" \
+            gh release create "$TAG" \
+              release-assets/SkyrideSetup.exe \
+              release-assets/Skyride-Portable.zip \
+              release-assets/Skyride.apk \
+              --title "Skyride ${VERSION} (Windows 10/11 + Android APK)" \
               --notes-file installer/release-notes.md
           fi

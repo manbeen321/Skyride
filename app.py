@@ -170,8 +170,6 @@ class Engine:
             self.cfg.agent.hide_from_capture = bool(cmd["hide_from_capture"])
             if hasattr(self.ui, "set_capture_hidden"):
                 self.ui.set_capture_hidden(self.cfg.agent.hide_from_capture)
-        if "visual_grid" in cmd:
-            self.cfg.agent.visual_grid = bool(cmd["visual_grid"])
         if "speak_replies" in cmd:
             self.cfg.voice.speak_replies = bool(cmd["speak_replies"])
             self.speaker.set_enabled(bool(self.use_voice and self.cfg.voice.speak_replies))

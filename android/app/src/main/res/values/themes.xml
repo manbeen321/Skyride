@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Skyride" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#4AA3FF</item>
+        <item name="colorOnPrimary">#0A1526</item>
+        <item name="android:windowBackground">#0C0C0E</item>
+        <item name="android:statusBarColor">#0C0C0E</item>
+        <item name="android:navigationBarColor">#0C0C0E</item>
+    </style>
+</resources>
