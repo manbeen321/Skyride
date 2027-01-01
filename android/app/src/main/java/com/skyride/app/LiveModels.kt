@@ -19,7 +19,7 @@ object LiveModels {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    private val versionRegex = Regex("""gemini-(\d+(?:\.\d+)?)""")
+    private val versionRegex = Regex("""gemini-(?:[a-z]+-)*(\d+(?:\.\d+)?)""")
 
     fun listLiveModels(apiKey: String): List<LiveModelInfo> {
         val key = apiKey.trim()
