@@ -97,7 +97,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("ClickableViewAccessibility")
     private fun buildUi(): View {
         val dp = resources.displayMetrics.density
-        fun px(v: Int) = (v * dp).toInt()
+        val px: (Int) -> Int = { v -> (v * dp).toInt() }
 
         val rootScroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#0C0C0E"))
